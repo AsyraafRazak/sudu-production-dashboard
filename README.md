@@ -198,24 +198,36 @@ npm test
 
 ## AI Usage Log
 
-> Per SuDu AI's assessment guidelines, this section documents the real prompts used with an AI coding assistant (Antigravity) during development, key outputs generated, and how each output was reviewed, tested, or customized.
+> Per SuDu AI's assessment guidelines, this section documents the prompts used with an AI coding assistant (**Antigravity**), the key outputs generated, and how every module was reviewed, verified, customized, and committed phase by phase.
 
-### 1. Architecture & Monorepo Planning
-- **Prompt Summary**: Shared the SuDu AI pre-interview task specification (Vue 3 + Pinia frontend, Express + SQLite backend, pagination/search/filter, AI Priority Score, JWT auth with 1-click demo login, testing, and documentation) and asked for a clean folder structure and architecture plan before writing code.
-- **AI Output**: Proposed a monorepo layout (`frontend/` + `backend/`), layered Express structure (`routes → controllers → services → db`), SQLite schema with composite indexes, a 3-factor Priority Score model (urgency, batch volume, execution risk), and two open UX decisions (auth scope & status update interaction).
-- **Review & Customization**: Confirmed protecting all `/api/orders` routes behind JWT with a 1-click Demo Login landing screen, and approved pairing a 1-click "Advance Status" button with a compact direct status dropdown for rework/reopen flexibility.
+### 1. Initial One-Shot Full-Stack Generation (Pre-Task Specification)
+- **Prompt Provided**:
+  > *"Build a Production Order Dashboard for SuDu AI's ERP platform based on the Senior Full Stack Developer Pre-Task specification:*
+  > - *Frontend: Vue 3 SPA with Pinia state management and responsive, accessible UI (Order ID, Product Name, Quantity, Status, Due Date), a Create Order form, and status update controls.*
+  > - *Backend: Node.js + Express REST API (`GET /api/orders`, `POST /api/orders`, `PATCH /api/orders/:id`) with input validation, error handling, and SQLite database persistence + seed data.*
+  > - *Testing: Backend unit/integration tests (Jest + Supertest) and frontend component tests (Vitest + Vue Test Utils).*
+  > - *Bonus features: JWT authentication (with a 1-click demo login for easy evaluation) and an AI-driven Priority Score based on Due Date and Quantity.*
+  > - *Documentation: README with setup instructions, technical choices, architecture diagram, scalability/microservices roadmap, non-technical stakeholder pitch, and testing strategy.*
+  > *Structure it cleanly as a monorepo (`backend/` + `frontend/`) with modular, production-ready code."*
+- **AI Output**:
+  - Generated the full monorepo (`backend/` + `frontend/`), layered Express API (`routes → controllers → services → validators → db`), SQLite schema with composite indexes and 25 dynamic-date seed orders, deterministic 3-factor AI Priority Scoring engine (`priorityService.js`), JWT auth flow, Vue 3 + Pinia + Tailwind CSS v4 dashboard (9 modular components), 14 backend Jest/Supertest tests, 5 frontend Vitest tests, and the initial `README.md`.
+- **Phased Code Review, Customization & Git Commit Workflow**:
+  Instead of committing everything blindly in one giant commit, I reviewed, tested, and committed the generated codebase layer by layer to verify every component and understand how each piece fits together:
+  1. **Workspace & Backend Foundation (`a436045`, `b7d22d8`)**: Reviewed root scripts, `.env.example`, `env.js`, and SQLite persistence. Caught a native C++ build failure with `better-sqlite3` on Node 24/Windows and switched to `sql.js` (WASM SQLite) behind a clean `SqliteDatabase` wrapper supporting both disk persistence and `:memory:` testing.
+  2. **AI Priority Engine & Auth (`212679f`, `e832025`)**: Verified the 0–100 priority scoring weights (urgency, batch volume, execution risk) and JWT bearer token protection across `/api/orders`.
+  3. **Orders API & Express Wiring (`3e7674a`, `f68fc95`)**: Reviewed server-side pagination, search/filter/sort queries, input validation rules, Helmet/CORS middleware, and centralized error handling.
+  4. **Backend Tests (`4746173`)**: Executed Jest + Supertest suites (`14/14` passing) against isolated in-memory SQLite instances.
+  5. **Frontend Architecture & UI (`88add84`, `4dd3a3b`, `788aa37`)**: Reviewed Vite proxy setup, `client.js` 401 session reset handling, Pinia stores (`authStore`, `orderStore`), responsive desktop table + mobile cards, accessible Create Order modal, and interactive AI Priority Breakdown popovers.
+  6. **Frontend Tests & Documentation (`ee725cf`, `926aa88`)**: Verified Vitest component suites (`5/5` passing), `vite build`, and full README documentation.
 
-### 2. Backend API, SQLite Layer & Priority Engine
-- **Prompt Summary**: Proceeded with implementing the Express API, SQLite persistence + realistic manufacturing seed data, JWT auth middleware, input validators, and the AI Priority Score service.
-- **AI Output**: Generated the layered backend modules and initially configured `better-sqlite3` as the SQLite driver.
-- **Review & Customization**: During `npm install`, `better-sqlite3` failed to compile on Node `v24.22.1` (Windows) due to missing prebuilt binaries and C++ build tools. Rather than requiring reviewers to install native toolchains, we replaced `better-sqlite3` with `sql.js` (WASM SQLite) behind a clean `SqliteDatabase` abstraction supporting both disk persistence and `:memory:` databases for Jest tests. Verified all 14 backend unit and integration tests passed cleanly.
-
-### 3. Frontend Vue 3 + Pinia Dashboard UI
-- **Prompt Summary**: Implemented the Vue 3 Composition API + Pinia + Tailwind CSS v4 frontend matching the backend API contract, including KPI metrics, debounced search, status filter pills, sort controls, responsive desktop table + mobile cards, accessible Create Order modal, and interactive AI Priority Breakdown badges.
-- **AI Output**: Generated `authStore`, `orderStore`, `api/client.js`, and 7 modular Vue components with ARIA labels, keyboard Escape handling, and responsive Tailwind layouts.
-- **Review & Customization**: Verified that 401 responses automatically clear expired sessions and return cleanly to the login screen, confirmed client-side + server-side field validation alignment in `CreateOrderModal.vue`, and validated the full production bundle with `vite build`.
-
-### 4. Automated Testing & Documentation
-- **Prompt Summary**: Authored backend Jest/Supertest suites, frontend Vitest/Vue Test Utils suites, and the comprehensive `README.md` (including the scalability roadmap, stakeholder pitch, and this AI Usage Log).
-- **AI Output**: Produced 3 backend test suites (14 tests), 2 frontend component test suites (5 tests), and structured documentation.
-- **Review & Customization**: Executed both test suites end-to-end (`npm test`) and verified live backend + frontend integration before finalizing the repository.
+### 2. Cloud Deployment, CORS Troubleshooting & SuDu.Ai Branding
+- **Prompts Provided**:
+  > 1. *"Give me a plan on how to deploy this project (Render for backend, Vercel for frontend)."*
+  > 2. *"This is my Vercel URL (`https://sudu-production-dashboard-silk.vercel.app/`) and Render URL (`https://sudu-production-dashboard-14qh.onrender.com/`), but I still get a CORS error — can you check?"*
+  > 3. *"Update the README with the live demo links, and change the placeholder logo to match the official SuDu.Ai logo."*
+- **AI Output**:
+  - Produced a Render + Vercel deployment plan highlighting required environment variables (`CORS_ORIGIN`, `JWT_SECRET`, `DB_PATH`, `VITE_API_BASE_URL`).
+  - Inspected the live deployment's network traffic and identified that the `OPTIONS` preflight returned `204` without `Access-Control-Allow-Origin` due to an exact-match/trailing-slash mismatch on `CORS_ORIGIN` in Render.
+  - Created `SuDuLogo.vue` and `favicon.svg` matching SuDu.Ai's branding, updated `AppHeader.vue`, `LoginView.vue`, and `index.html`, and added the **Live Demo** section to `README.md`.
+- **Review & Verification (`bc486fd`)**:
+  - Updated `CORS_ORIGIN` on Render without a trailing slash, re-tested live **1-Click Demo Login** end-to-end (`200 OK` with zero CORS/console errors), verified all frontend tests (`5/5`) and production build (`vite build`), and pushed the final updates to `main`.
