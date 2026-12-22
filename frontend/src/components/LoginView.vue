@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
-import { Factory, Lock, Mail, Sparkles, ArrowRight, ShieldCheck } from 'lucide-vue-next';
+import { Lock, Mail, Sparkles, ArrowRight, ShieldCheck } from 'lucide-vue-next';
+import SuDuLogo from './SuDuLogo.vue';
 import { useAuthStore, DEMO_CREDENTIALS } from '../stores/authStore';
 
 const authStore = useAuthStore();
@@ -23,11 +24,9 @@ async function handleDemoLogin() {
   <main class="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 flex items-center justify-center p-4">
     <div class="w-full max-w-md">
       <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 mb-3">
-          <Factory class="w-6 h-6" aria-hidden="true" />
-        </div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">
-          SuDu AI Operations Hub
+        <SuDuLogo class="h-10 w-auto text-white mx-auto mb-3" />
+        <h1 class="text-xl font-bold tracking-tight text-white">
+          Operations Hub
         </h1>
         <p class="text-sm text-slate-300 mt-1">
           AI-Prioritized Production Order Dashboard

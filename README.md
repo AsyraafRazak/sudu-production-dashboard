@@ -4,6 +4,16 @@ A full-stack **Production Order Management Dashboard** built for the **SuDu AI F
 
 ---
 
+## Live Demo
+
+- **Frontend (Vercel)**: https://sudu-production-dashboard-silk.vercel.app
+- **Backend API Health Check (Render)**: https://sudu-production-dashboard-14qh.onrender.com/api/health
+- **Demo Access**: Click **1-Click Demo Login (Operations Manager)** on the login screen (or sign in with `ops@sudu.ai` / `SuDuDemo2026!`).
+
+> **Note:** The backend runs on Render's free tier, so the first request after 15 minutes of inactivity may take ~30–50 seconds to cold-start.
+
+---
+
 ## Key Features
 
 - **Production Order Management**: View, search, filter, sort, create, and update manufacturing production orders (`Pending`, `In Progress`, `Completed`) with server-side pagination and live KPI summary cards.
