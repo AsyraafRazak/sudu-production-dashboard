@@ -143,29 +143,35 @@ Computed server-side in `backend/src/services/priorityService.js`:
 
 ## Technical Choices & Trade-Offs
 
-- **Vue 3 (Composition API) + Pinia + Tailwind CSS v4**: Clean reactivity, lightweight modular stores (`authStore` and `orderStore`), and fast utility-first styling with zero runtime CSS overhead.
-- **Layered Express Backend (`routes → controllers → services → db`)**: Decouples HTTP transport from business logic and database access, making unit testing and future microservice extraction straightforward.
-- **SQLite via `sql.js` (WASM)**: Originally scoped with `better-sqlite3`, but native C++ compilation failed on Node 24/Windows without Visual Studio C++ Build Tools. Switching to `sql.js` delivers full SQLite SQL, indexes, and disk persistence with **zero native build dependencies** across Node 18–24 on Windows, macOS, and Linux.
-- **Dynamic Seed Dates**: Seed due dates are computed relative to the current UTC date so reviewers always see realistic overdue, due-today, upcoming, and completed distributions regardless of when the repo is evaluated.
+- **Vue 3 + Pinia + Tailwind CSS**: Vue 3's Composition API keeps components small and readable, Pinia separates auth and order state cleanly (`authStore`, `orderStore`), and Tailwind speeds up responsive styling without maintaining large custom CSS files.
+- **Layered Express API (`routes → controllers → services → db`)**: Separating HTTP handling, business rules, and database queries keeps each file focused, makes unit testing easy, and allows services to be extracted later without rewriting the app.
+- **SQLite via `sql.js`**: Zero-setup relational database with real SQL indexes and disk persistence. Unlike `better-sqlite3`, `sql.js` requires no C++ compiler on Windows or cloud hosts, so anyone can clone and run the project immediately.
+- **Dynamic Seed Dates**: Sample due dates are generated relative to today's date so the dashboard always displays realistic overdue, urgent, upcoming, and completed orders whenever it is reviewed.
 
 ---
 
 ## Scalability & Microservices Roadmap
 
-While this implementation cleanly handles thousands of orders on a single node via SQLite indexes (`idx_orders_status`, `idx_orders_due_date`, `idx_orders_status_due_date`) and server-side pagination, scaling to **multi-plant enterprise workloads (100,000+ orders/day)** would evolve through four clear phases:
+### Current Capacity (Thousands of Orders)
+Today's setup already handles thousands of orders smoothly using:
+- **Database indexes** (`status`, `due_date`, and `(status, due_date)`) to keep filtering and sorting fast.
+- **Server-side pagination** (`page` & `limit`) so the browser only loads 10 rows at a time instead of the entire table.
 
-1. **Database & Query Scaling**:
-   - Migrate from SQLite to **PostgreSQL** with connection pooling (PgBouncer), read replicas for dashboard analytics, and **keyset (cursor-based) pagination** to avoid `OFFSET` degradation on deep pages.
-   - Persist pre-computed `priority_score` columns updated via scheduled background workers/triggers so `ORDER BY priority_score DESC` executes entirely inside a PostgreSQL B-tree index.
-2. **Caching & Read Acceleration**:
-   - Introduce **Redis** to cache high-frequency KPI summary aggregations (`GET /api/orders` summary counts) with event-driven cache invalidation on order mutations.
-3. **Service Decomposition (Microservices)**:
-   - **API Gateway / BFF**: Centralized JWT verification, rate limiting, and request routing.
-   - **Order Service**: Owns order lifecycle state machine and audit logs.
-   - **AI Priority & Scheduling Service (Python/FastAPI)**: Replaces the deterministic heuristic with an ML model factoring in historical machine downtime, BOM material lead times, and operator shift capacity.
-   - **Notification Service**: Consumes critical-priority alerts via **Kafka / RabbitMQ** to push Slack, Lark, or email escalations to plant supervisors.
-4. **Horizontal Scaling & Observability**:
-   - Stateless containerized services behind a Load Balancer (Kubernetes / ECS), structured JSON logging, OpenTelemetry tracing, and Prometheus/Grafana SLA dashboards.
+### Scaling to Enterprise Workloads (100,000+ Orders)
+As traffic and factory sites grow, the system can scale step by step without a full rewrite:
+
+1. **Upgrade the Database (SQLite → PostgreSQL)**:
+   - Move from single-file SQLite to **PostgreSQL** to handle many concurrent users writing at the same time.
+   - Store the `priority_score` in an indexed column (updated whenever an order changes or on a daily schedule) so sorting by priority stays fast even on huge tables.
+   - Switch from page-number (`OFFSET`) pagination to **cursor-based pagination** for consistently fast deep browsing.
+2. **Add Caching (Redis)**:
+   - Cache the dashboard KPI summary counts (Total, Pending, In Progress, Critical) in **Redis** so repeated page loads don't recount the whole database. Clear or refresh the cache only when an order is created or updated.
+3. **Split into Microservices**:
+   - **Order Service**: Handles creating, updating, and listing production orders.
+   - **AI Priority Service**: Runs independently (e.g., Python/FastAPI) to calculate priority scores using real factory data (machine downtime, material stock, shift capacity).
+   - **Notification Service**: Listens for new "Critical" order events (via a message queue like RabbitMQ or Kafka) and sends alerts to supervisors via email, Slack, or Lark.
+4. **Load Balancing & Multiple Instances**:
+   - Because authentication uses stateless **JWT tokens** (no server-side session storage), we can run multiple copies of the API behind a **Load Balancer** to handle higher traffic and stay online if one server restarts.
 
 ---
 
